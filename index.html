@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Old World 軍隊部署模擬器</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="mark" aria-label="石山竹桓">
+            <span>石</span>
+            <span>山</span>
+            <span>竹</span>
+            <span>桓</span>
+          </span>
+          <div>
+            <h1>The Old World</h1>
+            <p>軍隊部署模擬器</p>
+          </div>
+        </div>
+
+        <section class="panel compact-panel">
+          <div class="panel-title-row">
+            <h2>戰場與軍隊</h2>
+            <div class="panel-icon-actions">
+              <button id="openDiceModule" class="panel-icon-button dice-panel-button" type="button" title="開啟擲骰控制">🎲</button>
+              <button id="openTerrainModal" class="panel-icon-button terrain-panel-button" type="button" title="地形產生器">🌲</button>
+            </div>
+          </div>
+          <div class="split">
+            <label>
+              尺寸
+              <select id="tableSize">
+                <option value="72x48">72 x 48 吋</option>
+                <option value="48x48">48 x 48 吋</option>
+                <option value="60x44">60 x 44 吋</option>
+              </select>
+            </label>
+            <label>
+              格線
+              <select id="gridSize">
+                <option value="1">1 吋</option>
+                <option value="2">2 吋</option>
+                <option value="6">6 吋</option>
+                <option value="0">關閉</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            部署方式
+            <select id="deploymentMode">
+              <option value="long">長邊部署 12 吋</option>
+              <option value="short">短邊部署 12 吋</option>
+              <option value="diagonal">斜線部署</option>
+              <option value="none">不顯示部署區</option>
+            </select>
+          </label>
+          <div class="panel-divider"></div>
+          <label>
+            匯入軍表
+            <input id="armyFile" type="file" accept=".json,.owb.json,application/json">
+          </label>
+          <div class="split">
+            <label>
+              匯入方式
+              <select id="importMode">
+                <option value="replace">取代目前單位</option>
+                <option value="append">追加到戰場</option>
+              </select>
+            </label>
+            <label>
+              陣營
+              <select id="importArmy">
+                <option value="player">玩家</option>
+                <option value="opponent">對手</option>
+              </select>
+            </label>
+          </div>
+          <div class="action-row import-actions">
+            <button id="openAddUnitModal" class="secondary-action" type="button">手動增加</button>
+            <button id="importArmyList" class="primary" type="button">輸出軍隊</button>
+          </div>
+        </section>
+
+        <section class="panel selected-panel">
+          <div class="panel-title-row">
+            <h2>單位配置</h2>
+            <label class="title-color-control">
+              <span>顏色</span>
+              <input id="selectedColor" type="color">
+            </label>
+          </div>
+          <div id="emptySelection" class="muted">尚未選取單位</div>
+          <div id="selectionControls" hidden>
+            <label>
+              名稱
+              <input id="selectedName">
+            </label>
+            <div class="split">
+              <label>
+                橫排
+                <input id="selectedFiles" type="number" min="1" max="20">
+              </label>
+              <label>
+                縱深
+                <input id="selectedRanks" type="number" min="1" max="12">
+              </label>
+            </div>
+            <div class="formation-pad" aria-label="隊形快捷調整">
+              <button id="narrowFormation" title="收窄橫排">← 收窄</button>
+              <button id="widenFormation" title="展寬橫排">展寬 →</button>
+              <button id="shallowFormation" title="減少縱深">↑ 變薄</button>
+              <button id="deepenFormation" title="增加縱深">加深 ↓</button>
+            </div>
+            <p class="hint">快捷鍵：[/] 調橫排，-/= 調縱深</p>
+            <label>
+              角度
+              <input id="selectedAngle" type="range" min="0" max="359" value="0">
+            </label>
+            <div class="range-row">
+              <label class="inline-field">
+                <span>移動距離</span>
+                <input id="moveDistance" type="number" min="0" max="60" step="0.5" value="1">
+              </label>
+              <label class="inline-field">
+                <span>射程</span>
+                <input id="shootingRange" type="number" min="0" max="120" step="1" value="24">
+              </label>
+            </div>
+            <div class="move-command-set" aria-label="單位移動指令集">
+              <div class="move-grid">
+                <button id="moveForward" type="button" title="直走">↑</button>
+                <button id="moveBackward" type="button" title="後撤">↓</button>
+                <button id="moveLeft" type="button" title="左橫移">←</button>
+                <button id="moveRight" type="button" title="右橫移">→</button>
+                <button id="pivotLeft" type="button" title="左端固定軸心迴旋">↶</button>
+                <button id="pivotRight" type="button" title="右端固定軸心迴旋">↷</button>
+                <button id="rotateLeft" type="button" title="以中心左轉 15 度">⟲</button>
+                <button id="rotateRight" type="button" title="以中心右轉 15 度">⟳</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="toggleShootingRange" type="button" title="射擊範圍預示">◎</button>
+              <button id="duplicateUnit" title="複製">⧉</button>
+              <button id="deleteUnit" title="刪除">⌫</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="terrainQuickControls" class="panel terrain-quick-controls" hidden>
+            <h3>地形編輯器</h3>
+            <label>
+              名稱
+              <input id="selectedTerrainName">
+            </label>
+            <div class="terrain-edit-row">
+              <label>
+                寬/長
+                <input id="selectedTerrainWidth" type="number" min="1" max="24" step="0.5">
+              </label>
+              <label>
+                深/厚
+                <input id="selectedTerrainHeight" type="number" min="1" max="18" step="0.5">
+              </label>
+              <button id="duplicateTerrain" type="button" title="複製地形">⧉</button>
+              <button id="deleteTerrain" type="button" title="刪除地形">⌫</button>
+            </div>
+            <label>
+              角度
+              <input id="selectedTerrainAngle" type="range" min="0" max="359" value="0">
+            </label>
+            <div id="terrainRules" class="terrain-rules" aria-live="polite"></div>
+          </section>
+
+      </aside>
+
+      <main class="workspace">
+        <div class="topbar">
+          <div>
+            <strong id="tableLabel">72 x 48 吋戰場</strong>
+            <span id="statusText">拖曳單位移動，按住 Shift 拖曳可量距</span>
+          </div>
+          <div class="top-actions">
+            <button id="openCommentsModal">留言</button>
+            <button id="saveDefaultState">設為預設</button>
+            <button id="resetView">置中</button>
+            <button id="clearUnits">清空</button>
+          </div>
+        </div>
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="battlefield" width="1200" height="800" aria-label="Warhammer The Old World deployment board"></canvas>
+          <section class="dice-tray" id="diceTray" aria-label="可移動擲骰控制面板">
+            <div class="dice-title" id="diceHandle">
+              <strong>擲骰控制</strong>
+              <span id="diceSummary">總體成功率：--</span>
+            </div>
+            <div class="dice-controls">
+              <label>
+                顆數
+                <input id="diceCount" type="number" min="0" max="60" value="6">
+              </label>
+              <label>
+                骰面
+                <select id="diceSides">
+                  <option value="6">D6</option>
+                  <option value="3">D3</option>
+                  <option value="10">D10</option>
+                </select>
+              </label>
+              <label>
+                成功率
+                <select id="diceTarget">
+                  <option value="manual" selected>手動挑選</option>
+                  <option value="0">不計</option>
+                  <option value="2">2+</option>
+                  <option value="3">3+</option>
+                  <option value="4">4+</option>
+                  <option value="5">5+</option>
+                  <option value="6">6+</option>
+                </select>
+              </label>
+            </div>
+            <div class="dice-actions">
+              <button id="rollDice" class="primary">擲骰</button>
+              <button id="keepSuccessDice">保留成功</button>
+              <button id="clearDice">清除</button>
+            </div>
+            <div class="dice-results" id="diceResults" aria-live="polite"></div>
+          </section>
+          <section class="dice-pit" id="dicePit" aria-label="可移動骰盤">
+            <div class="dice-pit-handle" id="dicePitHandle">骰盤</div>
+            <div class="dice-layer" id="diceLayer" aria-label="骰盤結果"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div id="addUnitModal" class="modal-backdrop" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="addUnitTitle">
+        <div class="modal-header">
+          <h2 id="addUnitTitle">手動增加單位</h2>
+          <button id="closeAddUnitModal" class="icon-button" type="button" title="關閉">×</button>
+        </div>
+        <div class="modal-body">
+          <label>
+            名稱
+            <input id="unitName" value="Empire State Troops">
+          </label>
+          <div class="split">
+            <label>
+              陣營
+              <select id="unitArmy">
+                <option value="player">玩家</option>
+                <option value="opponent">對手</option>
+              </select>
+            </label>
+            <label>
+              底座
+              <select id="baseSize">
+                <option value="25x25">25 x 25 mm</option>
+                <option value="30x30">30 x 30 mm</option>
+                <option value="40x40">40 x 40 mm</option>
+                <option value="50x50">50 x 50 mm</option>
+                <option value="25x50">25 x 50 mm</option>
+                <option value="30x60">30 x 60 mm</option>
+                <option value="50x75">50 x 75 mm</option>
+                <option value="60x100">60 x 100 mm</option>
+              </select>
+            </label>
+          </div>
+          <label class="color-control">
+            顏色
+            <input id="unitColor" type="color" value="#2f6f8f">
+          </label>
+          <div class="split">
+            <label>
+              橫排
+              <input id="unitFiles" type="number" min="1" max="20" value="5">
+            </label>
+            <label>
+              縱深
+              <input id="unitRanks" type="number" min="1" max="12" value="4">
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="cancelAddUnit" type="button">取消</button>
+          <button id="addUnit" class="primary" type="button">新增到戰場</button>
+        </div>
+      </section>
+    </div>
+
+
+    <div id="terrainModal" class="modal-backdrop" hidden>
+      <section class="modal terrain-modal" role="dialog" aria-modal="true" aria-labelledby="terrainModalTitle">
+        <div class="modal-header">
+          <h2 id="terrainModalTitle">地形產生器</h2>
+          <button id="closeTerrainModal" class="icon-button" type="button" title="關閉">×</button>
+        </div>
+        <div class="modal-body terrain-modal-body">
+          <section class="panel terrain-panel">
+          <div class="panel-title-row">
+            <h2>戰場地形</h2>
+            <button id="randomTerrain" class="small-action" type="button">依規則生成</button>
+          </div>
+          <div class="split" hidden>
+            <label>
+              類型
+              <select id="terrainType">
+                <option value="difficult">困難地形</option>
+                <option value="dangerous">危險地形</option>
+                <option value="impassable">不可通過</option>
+                <option value="lowObstacle">低矮障礙</option>
+                <option value="highObstacle">高聳障礙</option>
+                <option value="woods">樹林</option>
+                <option value="hill">山丘</option>
+                <option value="decoration">戰場裝飾</option>
+                <option value="special">特殊地形</option>
+              </select>
+            </label>
+            <label>
+              形狀
+              <select id="terrainShape">
+                <option value="ellipse">橢圓</option>
+                <option value="rect">矩形</option>
+                <option value="linear">線型</option>
+              </select>
+            </label>
+          </div>
+          <div class="action-row terrain-actions">
+            <button id="addTerrain" class="primary" type="button">新增地形</button>
+            <button id="clearTerrain" type="button">清空地形</button>
+          </div>
+
+          <div id="emptyTerrainSelection" class="muted">點選地形可調整尺寸、角度與類型。</div>
+          <div id="terrainControls" hidden>
+            <div class="split" hidden>
+              <label>
+                類型
+                <select id="selectedTerrainType">
+                  <option value="difficult">困難地形</option>
+                  <option value="dangerous">危險地形</option>
+                  <option value="impassable">不可通過</option>
+                  <option value="lowObstacle">低矮障礙</option>
+                  <option value="highObstacle">高聳障礙</option>
+                  <option value="woods">樹林</option>
+                  <option value="hill">山丘</option>
+                  <option value="decoration">戰場裝飾</option>
+                  <option value="special">特殊地形</option>
+                </select>
+              </label>
+              <label>
+                形狀
+                <select id="selectedTerrainShape">
+                  <option value="ellipse">橢圓</option>
+                  <option value="rect">矩形</option>
+                  <option value="linear">線型</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div id="commentsModal" class="modal-backdrop" hidden>
+      <section class="modal comments-modal" role="dialog" aria-modal="true" aria-labelledby="commentsModalTitle">
+        <div class="modal-header">
+          <h2 id="commentsModalTitle">留言</h2>
+          <button id="closeCommentsModal" class="icon-button" type="button" title="關閉">×</button>
+        </div>
+        <div class="modal-body comments-modal-body">
+          <label>
+            新增留言
+            <textarea id="commentText" rows="4" placeholder="記錄戰術、規則提醒或對局備忘"></textarea>
+          </label>
+          <div id="commentsList" class="comments-list" aria-live="polite"></div>
+        </div>
+        <div class="modal-actions">
+          <button id="clearComments" type="button">清空留言</button>
+          <button id="addComment" class="primary" type="button">新增留言</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
